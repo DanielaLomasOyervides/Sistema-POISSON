@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIMULADOR ESTACIONAMIENTO | M/M/6/6 | TEORÍA DE COLAS</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700;800&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #0a0c12;
+            font-family: 'Inter', 'Poppins', sans-serif;
+            color: #e2e8f0;
+            overflow-x: hidden;
+            line-height: 1.5;
+        }
+
+        /* PUNTOS DE LUZ (efecto gamer/neón) */
+        .light-spot {
+            position: fixed;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .spot-1 {
+            width: 550px;
+            height: 550px;
+            top: -200px;
+            left: -200px;
+            background: radial-gradient(circle, rgba(139, 92, 246, 0.2) 0%, rgba(139, 92, 246, 0) 70%);
+        }
+        .spot-2 {
+            width: 600px;
+            height: 600px;
+            bottom: -200px;
+            right: -150px;
+            background: radial-gradient(circle, rgba(236, 72, 153, 0.12) 0%, rgba(236, 72, 153, 0) 70%);
+        }
+        .spot-3 {
+            width: 450px;
+            height: 450px;
+            top: 40%;
+            left: 60%;
+            background: radial-gradient(circle, rgba(245, 158, 11, 0.1) 0%, rgba(245, 158, 11, 0) 70%);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 1.5rem;
+            position: relative;
+            z-index: 2;
+        }
+
+        /* ENCABEZADO */
+        .header {
+            margin-bottom: 2rem;
+        }
+        .header h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #c084fc, #a855f7);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            border-left: 4px solid #f59e0b;
+            padding-left: 1rem;
+        }
+        .header p {
+            color: #94a3b8;
+            margin-top: 0.5rem;
+            font-size: 0.85rem;
+            font-family: monospace;
+        }
+
+        /* TARJETAS (CARDS) */
+        .card {
+            background: #11141f;
+            border-radius: 24px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            border: 1px solid #2a2e3f;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+            transition: all 0.2s;
+        }
+        .card:hover {
+            border-color: #7e22ce;
+            box-shadow: 0 0 12px rgba(168,85,247,0.15);
+        }
+        .card h2 {
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin-bottom: 1.2rem;
+            color: #d8b4fe;
+            letter-spacing: 0.5px;
+            border-left: 3px solid #f97316;
+            padding-left: 12px;
+            text-transform: uppercase;
+        }
+
+        /* CUADROS DE ESTADÍSTICAS PRINCIPALES */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.2rem;
+            margin: 1.5rem 0;
+        }
+        .stat-card {
+            background: #0b0e16;
+            border-radius: 18px;
+            padding: 1.2rem;
+            text-align: center;
+            border-bottom: 3px solid;
+            transition: 0.2s;
+        }
+        .stat-card:nth-child(1) { border-bottom-color: #a855f7; }
+        .stat-card:nth-child(2) { border-bottom-color: #f59e0b; }
+        .stat-card:nth-child(3) { border-bottom-color: #ef4444; }
+        .stat-card:nth-child(4) { border-bottom-color: #10b981; }
+        
+        .stat-value {
+            font-size: 2.3rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #facc15, #f97316);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .stat-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: #9ca3af;
+            margin-top: 8px;
+            font-weight: 600;
+        }
+
+        /* BOTONES */
+        .btn-group {
+            display: flex;
+            gap: 1rem;
+            margin: 1.5rem 0 0.5rem;
+            flex-wrap: wrap;
+        }
+        button {
+            background: #1f2233;
+            border: 1px solid #4a3b6e;
+            padding: 0.7rem 1.8rem;
+            border-radius: 40px;
+            font-weight: 700;
+            font-size: 0.8rem;
+            cursor: pointer;
+            color: #f0e6ff;
+            transition: all 0.2s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-family: monospace;
+        }
+        button.primary {
+            background: #6d28d9;
+            border-color: #a855f7;
+            box-shadow: 0 0 6px #a855f7;
+        }
+        button.primary:hover {
+            background: #7e22ce;
+            transform: scale(0.97);
+            box-shadow: 0 0 12px #c084fc;
+        }
+        button.secondary {
+            background: #3b2c4a;
+            border-color: #f59e0b;
+        }
+        button.secondary:hover {
+            background: #5b3e7c;
+            border-color: #facc15;
+        }
+
+        /* TABLAS */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1rem 0;
+            font-size: 0.8rem;
+            font-family: monospace;
+        }
+        th, td {
+            border-bottom: 1px solid #2a2e3f;
+            padding: 10px 6px;
+            text-align: left;
+        }
+        th {
+            background: #191e2c;
+            font-weight: 700;
+            color: #facc15;
+        }
+        td {
+            color: #cbd5e6;
+        }
+
+        /* CAJA EXPLICATIVA */
+        .explanation-box {
+            background: #0a0c14;
+            padding: 1rem 1.2rem;
+            border-radius: 14px;
+            margin: 1rem 0;
+            border-left: 4px solid #f97316;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85rem;
+        }
+
+        .footnote {
+            font-size: 0.7rem;
+            color: #6c7289;
+            margin-top: 1rem;
+            text-align: center;
+            border-top: 1px dashed #2d2f42;
+            padding-top: 10px;
+        }
+
+        .status-text {
+            font-size: 0.7rem;
+            color: #a0aec0;
+            margin-top: 0.8rem;
+            font-family: monospace;
+        }
+
+        @media (max-width: 700px) {
+            .container { padding: 1rem; }
+            .stat-value { font-size: 1.8rem; }
+        }
+    </style>
+</head>
+<body>
+    <!-- PUNTOS DE LUZ DECORATIVOS -->
+    <div class="light-spot spot-1"></div>
+    <div class="light-spot spot-2"></div>
+    <div class="light-spot spot-3"></div>
+
+    <div class="container">
+        <!-- ENCABEZADO -->
+        <div class="header">
+            <h1>| SISTEMA ESTACIONAMIENTO | M/M/6/6 | PERDIDAS |</h1>
+            <p>λ = 10 clientes/hora  |  Tiempo Uniforme(10,30) min  |  Capacidad = 6 espacios</p>
+        </div>
+
+        <!-- PANEL PRINCIPAL: MÉTRICAS SIMULACIÓN -->
+        <div class="card">
+            <h2><i class="fas fa-chart-line" style="margin-right: 8px; color:#f59e0b;"></i> RESULTADOS SIMULACIÓN</h2>
+            <div class="stats-grid" id="resultsPanel">
+                <div class="stat-card"><div class="stat-value" id="lossPct">-- %</div><div class="stat-label">CLIENTES PERDIDOS</div></div>
+                <div class="stat-card"><div class="stat-value" id="probFree">-- %</div><div class="stat-label">P(ENCONTRAR LUGAR)</div></div>
+                <div class="stat-card"><div class="stat-value" id="avgOcc">-- /6</div><div class="stat-label">OCUPACIÓN MEDIA</div></div>
+                <div class="stat-card"><div class="stat-value" id="freePct">-- %</div><div class="stat-label">ESPACIOS DISPONIBLES (PROM)</div></div>
+            </div>
+            <div class="btn-group">
+                <button class="primary" id="runSimBtn"><i class="fas fa-play"></i> EJECUTAR SIMULACIÓN</button>
+                <button class="secondary" id="rerunBtn"><i class="fas fa-sync-alt"></i> RE-SIMULAR (NUEVA SEMILLA)</button>
+            </div>
+            <div class="status-text" id="simStatus">⚡ Listo. Presiona "Ejecutar simulación".</div>
+        </div>
+
+        <!-- RESOLUCIÓN MATEMÁTICA PASO A PASO (TEORÍA ERLANG-B) -->
+        <div class="card">
+            <h2><i class="fas fa-square-root-alt" style="margin-right: 8px; color:#f97316;"></i> RESOLUCIÓN MATEMÁTICA | ERLANG-B</h2>
+            <div id="stepByStep" class="explanation-box">
+                <!-- contenido inyectado por JS -->
+            </div>
+        </div>
+
+        <!-- TABLA DE DISTRIBUCIÓN DE POISSON -->
+        <div class="card">
+            <h2><i class="fas fa-chart-bar" style="margin-right: 8px; color:#a855f7;"></i> DISTRIBUCIÓN POISSON (LLEGADAS POR MINUTO)</h2>
+            <div style="overflow-x: auto;">
+                <table id="poissonTable">
+                    <thead>
+                        <tr><th>k (llegadas/min)</th><th>P(N = k) | λ = 0.1667</th><th>Probabilidad acumulada</th></tr>
+                    </thead>
+                    <tbody id="poissonTbody"></tbody>
+                </table>
+            </div>
+            <div class="footnote">λ = 10/60 = 0.1667 llegadas/min. Probabilidad de k llegadas en 1 minuto (Proceso Poisson).</div>
+        </div>
+
+        <!-- TABLA COMPARATIVA: SIMULACIÓN vs TEORÍA -->
+        <div class="card">
+            <h2><i class="fas fa-table" style="margin-right: 8px; color:#10b981;"></i> VALIDACIÓN | SIMULACIÓN vs ERLANG-B</h2>
+            <div style="overflow-x: auto;">
+                <table id="comparisonTable">
+                    <thead>
+                        <tr><th>MÉTRICA</th><th>VALOR SIMULADO</th><th>VALOR TEÓRICO (ERLANG-B)</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>Total clientes simulados</td><td id="simTotal">-</td><td>N/A</td></tr>
+                        <tr><td>Clientes perdidos (bloqueo)</td><td id="simLost">-</td><td>-</td></tr>
+                        <tr><td>Probabilidad de pérdida (B)</td><td id="simB">-</td><td id="teoB">-</td></tr>
+                        <tr><td>P(encontrar lugar libre)</td><td id="simFreeProb">-</td><td id="teoFreeProb">-</td></tr>
+                        <tr><td>Ocupación media (autos)</td><td id="simAvgOcc">-</td><td id="teoAvgOcc">-</td></tr>
+                        <tr><td>% espacios disponibles (promedio)</td><td id="simFreePct">-</td><td id="teoFreePct">-</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="footnote">Tráfico ofrecido A = λ/μ = 3.3333 Erlangs. Fórmula Erlang-B exacta para c=6.</div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. PARÁMETROS FIJOS DEL PROBLEMA
+        // =========================================================================
+        const CAPACITY = 6;
+        const LAMBDA_POR_HORA = 10;
+        const LAMBDA_POR_MIN = LAMBDA_POR_HORA / 60;   // 0.1666667
+        const UNIF_MIN = 10;
+        const UNIF_MAX = 30;
+        const MEDIA_SERVICIO_MIN = (UNIF_MIN + UNIF_MAX) / 2;  // 20 min
+        const MU_POR_MIN = 1 / MEDIA_SERVICIO_MIN;             // 0.05 clientes/min
+        const A_OFFERED = LAMBDA_POR_MIN / MU_POR_MIN;         // 3.33333 Erlangs
+
+        // =========================================================================
+        // 2. FUNCIONES AUXILIARES (exponencial, uniforme, factorial)
+        // =========================================================================
+        function exponencial(lambda) {
+            return -Math.log(1 - Math.random()) / lambda;
+        }
+        function uniforme(min, max) {
+            return min + Math.random() * (max - min);
+        }
+        function factorial(n) {
+            if (n <= 1) return 1;
+            let f = 1;
+            for (let i = 2; i <= n; i++) f *= i;
+            return f;
+        }
+
+        // =========================================================================
+        // 3. FÓRMULA ERLANG-B (TEÓRICA)
+        // =========================================================================
+        function erlangB(c, a) {
+            let invB = 1.0;
+            for (let i = 1; i <= c; i++) {
+                invB = 1 + (i / a) * invB;
+            }
+            return 1.0 / invB;
+        }
+        const B_teorico = erlangB(CAPACITY, A_OFFERED);
+        const probLibreTeorico = 1 - B_teorico;
+        const ocupMediaTeorica = A_OFFERED * (1 - B_teorico);
+        const pctDisponibleTeorico = ((CAPACITY - ocupMediaTeorica) / CAPACITY) * 100;
+
+        // =========================================================================
+        // 4. DISTRIBUCIÓN POISSON
+        // =========================================================================
+        function poissonProbability(lambda, k) {
+            return (Math.exp(-lambda) * Math.pow(lambda, k)) / factorial(k);
+        }
+        function buildPoissonTable() {
+            const lambdaMin = LAMBDA_POR_MIN;
+            let acum = 0;
+            const tbody = document.getElementById('poissonTbody');
+            tbody.innerHTML = '';
+            for (let k = 0; k <= 7; k++) {
+                let prob = poissonProbability(lambdaMin, k);
+                acum += prob;
+                let row = `<tr>
+                    <td style="color:#facc15; font-weight:bold;">${k}</td>
+                    <td>${(prob * 100).toFixed(5)} %</td>
+                    <td>${(acum * 100).toFixed(5)} %</td>
+                </tr>`;
+                tbody.innerHTML += row;
+            }
+        }
+
+        // =========================================================================
+        // 5. SIMULACIÓN POR EVENTOS DISCRETOS (M/M/6/6)
+        // =========================================================================
+        function runSimulation(targetArrivals = 30000) {
+            let time = 0;
+            let serverFreeUntil = new Array(CAPACITY).fill(0);
+            let lostCustomers = 0;
+            let totalArrivals = 0;
+            let sumOccupancy = 0;
+            let occupiedCount = 0;
+            let nextArrival = exponencial(LAMBDA_POR_MIN);
+
+            while (totalArrivals < targetArrivals) {
+                let nextDeparture = Infinity;
+                for (let i = 0; i < CAPACITY; i++) {
+                    if (serverFreeUntil[i] > time && serverFreeUntil[i] < nextDeparture) {
+                        nextDeparture = serverFreeUntil[i];
+                    }
+                }
+                let eventTime = Math.min(nextArrival, nextDeparture);
+                let delta = eventTime - time;
+                sumOccupancy += occupiedCount * delta;
+                time = eventTime;
+
+                // Evento de llegada
+                if (nextArrival <= nextDeparture) {
+                    totalArrivals++;
+                    let assigned = false;
+                    for (let i = 0; i < CAPACITY; i++) {
+                        if (serverFreeUntil[i] <= time) {
+                            let duracion = uniforme(UNIF_MIN, UNIF_MAX);
+                            serverFreeUntil[i] = time + duracion;
+                            assigned = true;
+                            occupiedCount++;
+                            break;
+                        }
+                    }
+                    if (!assigned) lostCustomers++;
+                    nextArrival = time + exponencial(LAMBDA_POR_MIN);
+                } 
+                // Evento de salida
+                else {
+                    for (let i = 0; i < CAPACITY; i++) {
+                        if (Math.abs(serverFreeUntil[i] - time) < 1e-9 && serverFreeUntil[i] > 0) {
+                            serverFreeUntil[i] = 0;
+                            occupiedCount--;
+                        } else if (serverFreeUntil[i] <= time && serverFreeUntil[i] > 0) {
+                            serverFreeUntil[i] = 0;
+                            occupiedCount--;
+                        }
+                    }
+                    if (occupiedCount < 0) occupiedCount = 0;
+                }
+            }
+            const totalTime = time;
+            const avgOccupancy = sumOccupancy / totalTime;
+            const lossProbSim = lostCustomers / totalArrivals;
+            const probFreeSim = 1 - lossProbSim;
+            const avgFreePercent = ((CAPACITY - avgOccupancy) / CAPACITY) * 100;
+
+            return {
+                lossProb: lossProbSim,
+                probFree: probFreeSim,
+                avgOccupancy: avgOccupancy,
+                avgFreePercent: avgFreePercent,
+                totalArrivals: totalArrivals,
+                lostCustomers: lostCustomers,
+                simTime: totalTime
+            };
+        }
+
+        // =========================================================================
+        // 6. ACTUALIZAR INTERFAZ CON RESULTADOS DE SIMULACIÓN
+        // =========================================================================
+        function updateUIWithSim(simData) {
+            document.getElementById('lossPct').innerHTML = (simData.lossProb * 100).toFixed(2) + ' %';
+            document.getElementById('probFree').innerHTML = (simData.probFree * 100).toFixed(2) + ' %';
+            document.getElementById('avgOcc').innerHTML = simData.avgOccupancy.toFixed(3) + ' / 6';
+            document.getElementById('freePct').innerHTML = simData.avgFreePercent.toFixed(2) + ' %';
+
+            document.getElementById('simTotal').innerHTML = simData.totalArrivals;
+            document.getElementById('simLost').innerHTML = simData.lostCustomers;
+            document.getElementById('simB').innerHTML = (simData.lossProb * 100).toFixed(4) + ' %';
+            document.getElementById('simFreeProb').innerHTML = (simData.probFree * 100).toFixed(4) + ' %';
+            document.getElementById('simAvgOcc').innerHTML = simData.avgOccupancy.toFixed(4);
+            document.getElementById('simFreePct').innerHTML = simData.avgFreePercent.toFixed(4) + ' %';
+
+            document.getElementById('teoB').innerHTML = (B_teorico * 100).toFixed(4) + ' %';
+            document.getElementById('teoFreeProb').innerHTML = (probLibreTeorico * 100).toFixed(4) + ' %';
+            document.getElementById('teoAvgOcc').innerHTML = ocupMediaTeorica.toFixed(4);
+            document.getElementById('teoFreePct').innerHTML = pctDisponibleTeorico.toFixed(4) + ' %';
+        }
+
+        // =========================================================================
+        // 7. EXPLICACIÓN MATEMÁTICA PASO A PASO (INYECTAR HTML)
+        // =========================================================================
+        function injectMathematicalExplanation() {
+            const stepDiv = document.getElementById('stepByStep');
+            stepDiv.innerHTML = `
+                <strong style="color:#facc15;">▸ PASO 1: Parámetros del sistema</strong><br>
+                Capacidad: c = 6 espacios.<br>
+                Tasa de llegadas (Poisson): λ = 10 clientes/hora = 0.1666667 clientes/min.<br>
+                Tiempo estacionamiento ~ Uniforme(10,30) min → media = 20 min → μ = 1/20 = 0.05 clientes/min.<br><br>
+                <strong style="color:#facc15;">▸ PASO 2: Tráfico ofrecido (Erlangs)</strong><br>
+                A = λ / μ = (1/6) / (1/20) = 20/6 = <strong style="color:#f97316;">3.3333 Erlangs</strong>.<br><br>
+                <strong style="color:#facc15;">▸ PASO 3: Fórmula de Erlang-B (sistema con pérdidas M/M/c/c)</strong><br>
+                B(c, A) = (A^c / c!) / Σ_{k=0}^{c} (A^k / k!). Para c=6, A=3.3333 → <strong>B = ${(B_teorico*100).toFixed(5)}%</strong>.<br><br>
+                <strong style="color:#facc15;">▸ RESPUESTAS TEÓRICAS:</strong><br>
+                a) Porcentaje de clientes perdidos: ${(B_teorico*100).toFixed(4)}%<br>
+                b) Probabilidad de encontrar lugar disponible: ${(probLibreTeorico*100).toFixed(4)}%<br>
+                c) Porcentaje promedio de espacios disponibles: Ocupación media = A·(1-B)=${ocupMediaTeorica.toFixed(4)} autos → Disponibilidad = (6 - ${ocupMediaTeorica.toFixed(4)})/6 × 100 = <strong>${pctDisponibleTeorico.toFixed(4)}%</strong>.
+            `;
+        }
+
+        // =========================================================================
+        // 8. MANEJADORES DE EVENTOS E INICIALIZACIÓN
+        // =========================================================================
+        let currentSimResults = null;
+
+        function executeSimulation() {
+            const statusSpan = document.getElementById('simStatus');
+            statusSpan.innerHTML = '[SIMULANDO] Procesando 30,000 llegadas, espere...';
+            setTimeout(() => {
+                const simResults = runSimulation(30000);
+                currentSimResults = simResults;
+                updateUIWithSim(simResults);
+                statusSpan.innerHTML = '[OK] Simulación completada. Las métricas se actualizaron correctamente.';
+            }, 20);
+        }
+
+        function rerunSimulation() {
+            const statusSpan = document.getElementById('simStatus');
+            statusSpan.innerHTML = '[RE-SIMULANDO] Nueva serie aleatoria en curso...';
+            setTimeout(() => {
+                const simResults = runSimulation(30000);
+                currentSimResults = simResults;
+                updateUIWithSim(simResults);
+                statusSpan.innerHTML = '[OK] Re-simulación finalizada. Resultados actualizados.';
+            }, 20);
+        }
+
+        function inicializar() {
+            buildPoissonTable();
+            injectMathematicalExplanation();
+            // Valores teóricos en tabla
+            document.getElementById('teoB').innerHTML = (B_teorico * 100).toFixed(4) + ' %';
+            document.getElementById('teoFreeProb').innerHTML = (probLibreTeorico * 100).toFixed(4) + ' %';
+            document.getElementById('teoAvgOcc').innerHTML = ocupMediaTeorica.toFixed(4);
+            document.getElementById('teoFreePct').innerHTML = pctDisponibleTeorico.toFixed(4) + ' %';
+            
+            const btnSim = document.getElementById('runSimBtn');
+            const btnRerun = document.getElementById('rerunBtn');
+            btnSim.addEventListener('click', executeSimulation);
+            btnRerun.addEventListener('click', rerunSimulation);
+            
+            // Ejecutar simulación automática al cargar
+            executeSimulation();
+        }
+        
+        window.addEventListener('DOMContentLoaded', inicializar);
+    </script>
+</body>
+</html>
