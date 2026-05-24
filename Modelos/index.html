@@ -1,543 +1,410 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SIMULADOR ESTACIONAMIENTO | M/M/6/6 | TEORÍA DE COLAS</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700;800&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Interferencia eje-cojinete — Problema 5.4</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:       #f8f7f4;
+      --surface:  #ffffff;
+      --border:   #e4e2dc;
+      --text:     #1a1917;
+      --muted:    #7a7870;
+      --danger:   #c0392b;
+      --safe:     #1d6b45;
+      --danger-bg:#fdf2f0;
+      --safe-bg:  #f0f7f3;
+      --mono:     'DM Mono', monospace;
+      --sans:     'DM Sans', sans-serif;
+      --serif:    'DM Serif Display', serif;
+    }
+    body { background:var(--bg); color:var(--text); font-family:var(--sans); font-size:15px; line-height:1.6; }
+    .page { max-width:860px; margin:0 auto; padding:3rem 2rem 5rem; }
 
-        body {
-            background: #0a0c12;
-            font-family: 'Inter', 'Poppins', sans-serif;
-            color: #e2e8f0;
-            overflow-x: hidden;
-            line-height: 1.5;
-        }
+    .page-header { border-bottom:1px solid var(--border); padding-bottom:2rem; margin-bottom:2.5rem; }
+    .page-header h1 { font-family:var(--serif); font-size:2rem; font-weight:400; letter-spacing:-0.01em; line-height:1.2; }
+    .page-header p  { color:var(--muted); font-size:13px; margin-top:6px; font-family:var(--mono); }
 
-        /* PUNTOS DE LUZ (efecto gamer/neón) */
-        .light-spot {
-            position: fixed;
-            border-radius: 50%;
-            pointer-events: none;
-            z-index: 0;
-        }
-        .spot-1 {
-            width: 550px;
-            height: 550px;
-            top: -200px;
-            left: -200px;
-            background: radial-gradient(circle, rgba(139, 92, 246, 0.2) 0%, rgba(139, 92, 246, 0) 70%);
-        }
-        .spot-2 {
-            width: 600px;
-            height: 600px;
-            bottom: -200px;
-            right: -150px;
-            background: radial-gradient(circle, rgba(236, 72, 153, 0.12) 0%, rgba(236, 72, 153, 0) 70%);
-        }
-        .spot-3 {
-            width: 450px;
-            height: 450px;
-            top: 40%;
-            left: 60%;
-            background: radial-gradient(circle, rgba(245, 158, 11, 0.1) 0%, rgba(245, 158, 11, 0) 70%);
-        }
+    .section { margin-bottom:2.5rem; }
+    .section-label {
+      font-size:10px; letter-spacing:0.12em; text-transform:uppercase;
+      color:var(--muted); font-weight:500; margin-bottom:1rem;
+      display:flex; align-items:center; gap:8px;
+    }
+    .section-label::after { content:''; flex:1; height:1px; background:var(--border); }
 
-        .container {
-            max-width: 1400px;
-            margin: 0 auto;
-            padding: 1.5rem;
-            position: relative;
-            z-index: 2;
-        }
+    /* ENUNCIADO */
+    .problem-card {
+      background:var(--surface); border:1px solid var(--border); border-radius:12px;
+      padding:1.75rem 2rem;
+    }
+    .problem-number {
+      font-family:var(--mono); font-size:11px; color:var(--muted);
+      text-transform:uppercase; letter-spacing:0.1em; margin-bottom:0.75rem;
+    }
+    .problem-text { font-size:14.5px; line-height:1.75; color:var(--text); }
+    .problem-text p { margin-bottom:0.75rem; }
+    .problem-text p:last-child { margin-bottom:0; }
 
-        /* ENCABEZADO */
-        .header {
-            margin-bottom: 2rem;
-        }
-        .header h1 {
-            font-size: 1.8rem;
-            font-weight: 700;
-            background: linear-gradient(135deg, #c084fc, #a855f7);
-            -webkit-background-clip: text;
-            background-clip: text;
-            color: transparent;
-            letter-spacing: 1px;
-            text-transform: uppercase;
-            border-left: 4px solid #f59e0b;
-            padding-left: 1rem;
-        }
-        .header p {
-            color: #94a3b8;
-            margin-top: 0.5rem;
-            font-size: 0.85rem;
-            font-family: monospace;
-        }
+    .diagram-wrap { margin:1.5rem 0; display:flex; justify-content:center; }
 
-        /* TARJETAS (CARDS) */
-        .card {
-            background: #11141f;
-            border-radius: 24px;
-            padding: 1.5rem;
-            margin-bottom: 2rem;
-            border: 1px solid #2a2e3f;
-            box-shadow: 0 8px 20px rgba(0,0,0,0.5);
-            transition: all 0.2s;
-        }
-        .card:hover {
-            border-color: #7e22ce;
-            box-shadow: 0 0 12px rgba(168,85,247,0.15);
-        }
-        .card h2 {
-            font-size: 1.3rem;
-            font-weight: 600;
-            margin-bottom: 1.2rem;
-            color: #d8b4fe;
-            letter-spacing: 0.5px;
-            border-left: 3px solid #f97316;
-            padding-left: 12px;
-            text-transform: uppercase;
-        }
+    .incisos { margin-top:1.25rem; border-top:1px solid var(--border); padding-top:1.25rem; }
+    .inciso-row { display:flex; gap:10px; margin-bottom:0.5rem; align-items:flex-start; }
+    .inciso-letter {
+      font-family:var(--mono); font-size:12px; color:var(--muted);
+      min-width:18px; padding-top:1px;
+    }
+    .inciso-text { font-size:14px; line-height:1.65; }
 
-        /* CUADROS DE ESTADÍSTICAS PRINCIPALES */
-        .stats-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 1.2rem;
-            margin: 1.5rem 0;
-        }
-        .stat-card {
-            background: #0b0e16;
-            border-radius: 18px;
-            padding: 1.2rem;
-            text-align: center;
-            border-bottom: 3px solid;
-            transition: 0.2s;
-        }
-        .stat-card:nth-child(1) { border-bottom-color: #a855f7; }
-        .stat-card:nth-child(2) { border-bottom-color: #f59e0b; }
-        .stat-card:nth-child(3) { border-bottom-color: #ef4444; }
-        .stat-card:nth-child(4) { border-bottom-color: #10b981; }
-        
-        .stat-value {
-            font-size: 2.3rem;
-            font-weight: 800;
-            background: linear-gradient(135deg, #facc15, #f97316);
-            -webkit-background-clip: text;
-            background-clip: text;
-            color: transparent;
-        }
-        .stat-label {
-            font-size: 0.7rem;
-            text-transform: uppercase;
-            letter-spacing: 1.5px;
-            color: #9ca3af;
-            margin-top: 8px;
-            font-weight: 600;
-        }
+    /* PARAMS */
+    .params-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin-bottom:1.25rem; }
+    .param-field label { display:block; font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:0.08em; margin-bottom:5px; }
+    .param-field input {
+      width:100%; padding:8px 10px; border:1px solid var(--border); border-radius:6px;
+      background:var(--surface); color:var(--text); font-family:var(--mono); font-size:13px;
+      outline:none; transition:border-color 0.15s;
+    }
+    .param-field input:focus { border-color:var(--text); }
 
-        /* BOTONES */
-        .btn-group {
-            display: flex;
-            gap: 1rem;
-            margin: 1.5rem 0 0.5rem;
-            flex-wrap: wrap;
-        }
-        button {
-            background: #1f2233;
-            border: 1px solid #4a3b6e;
-            padding: 0.7rem 1.8rem;
-            border-radius: 40px;
-            font-weight: 700;
-            font-size: 0.8rem;
-            cursor: pointer;
-            color: #f0e6ff;
-            transition: all 0.2s;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            font-family: monospace;
-        }
-        button.primary {
-            background: #6d28d9;
-            border-color: #a855f7;
-            box-shadow: 0 0 6px #a855f7;
-        }
-        button.primary:hover {
-            background: #7e22ce;
-            transform: scale(0.97);
-            box-shadow: 0 0 12px #c084fc;
-        }
-        button.secondary {
-            background: #3b2c4a;
-            border-color: #f59e0b;
-        }
-        button.secondary:hover {
-            background: #5b3e7c;
-            border-color: #facc15;
-        }
+    .btn-row { display:flex; gap:10px; flex-wrap:wrap; }
+    button {
+      padding:9px 20px; border-radius:6px; font-family:var(--sans); font-size:13px;
+      font-weight:500; cursor:pointer; transition:all 0.15s; border:1px solid var(--border);
+      background:var(--surface); color:var(--text);
+    }
+    button:hover { background:var(--bg); }
+    button.primary { background:var(--text); color:var(--surface); border-color:var(--text); }
+    button.primary:hover { opacity:0.85; }
+    .status { font-size:12px; color:var(--muted); font-family:var(--mono); margin-top:10px; min-height:18px; }
 
-        /* TABLAS */
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin: 1rem 0;
-            font-size: 0.8rem;
-            font-family: monospace;
-        }
-        th, td {
-            border-bottom: 1px solid #2a2e3f;
-            padding: 10px 6px;
-            text-align: left;
-        }
-        th {
-            background: #191e2c;
-            font-weight: 700;
-            color: #facc15;
-        }
-        td {
-            color: #cbd5e6;
-        }
+    /* METRICS */
+    .metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:1px; background:var(--border); border:1px solid var(--border); border-radius:12px; overflow:hidden; margin-bottom:1.5rem; }
+    .metric { background:var(--surface); padding:1.25rem 1.5rem; }
+    .metric-label { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:0.08em; margin-bottom:6px; }
+    .metric-value { font-family:var(--serif); font-size:1.9rem; line-height:1; }
+    .metric-value.danger { color:var(--danger); }
+    .metric-sub { font-size:11px; color:var(--muted); margin-top:4px; font-family:var(--mono); }
 
-        /* CAJA EXPLICATIVA */
-        .explanation-box {
-            background: #0a0c14;
-            padding: 1rem 1.2rem;
-            border-radius: 14px;
-            margin: 1rem 0;
-            border-left: 4px solid #f97316;
-            font-family: 'Courier New', monospace;
-            font-size: 0.85rem;
-        }
+    /* MATH */
+    .math-block { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:1.5rem; font-family:var(--mono); font-size:13px; line-height:2; }
+    .math-step { color:var(--muted); font-size:10px; text-transform:uppercase; letter-spacing:0.1em; margin-top:1.25rem; margin-bottom:2px; }
+    .math-step:first-child { margin-top:0; }
+    .math-highlight { display:inline-block; background:var(--text); color:var(--surface); padding:1px 8px; border-radius:4px; font-size:13px; }
 
-        .footnote {
-            font-size: 0.7rem;
-            color: #6c7289;
-            margin-top: 1rem;
-            text-align: center;
-            border-top: 1px dashed #2d2f42;
-            padding-top: 10px;
-        }
+    /* TABLE */
+    .data-table { width:100%; border-collapse:collapse; font-size:13px; }
+    .data-table th { text-align:left; font-size:10px; text-transform:uppercase; letter-spacing:0.08em; color:var(--muted); font-weight:500; padding:8px 12px; border-bottom:1px solid var(--border); }
+    .data-table td { padding:10px 12px; border-bottom:1px solid var(--border); font-family:var(--mono); color:var(--text); vertical-align:middle; }
+    .data-table tr:last-child td { border-bottom:none; }
+    .data-table .row-label { font-family:var(--sans); color:var(--muted); font-size:13px; }
 
-        .status-text {
-            font-size: 0.7rem;
-            color: #a0aec0;
-            margin-top: 0.8rem;
-            font-family: monospace;
-        }
+    .badge { display:inline-block; font-size:10px; font-weight:500; padding:3px 8px; border-radius:4px; letter-spacing:0.04em; font-family:var(--sans); }
+    .badge-ok   { background:var(--safe-bg);   color:var(--safe);   border:1px solid #a8d5bc; }
+    .badge-warn { background:var(--danger-bg); color:var(--danger); border:1px solid #e8b4af; }
 
-        @media (max-width: 700px) {
-            .container { padding: 1rem; }
-            .stat-value { font-size: 1.8rem; }
-        }
-    </style>
+    /* HISTOGRAM */
+    .hist-row { display:flex; align-items:center; gap:10px; margin:3px 0; }
+    .hist-label { font-family:var(--mono); font-size:11px; color:var(--muted); width:72px; text-align:right; flex-shrink:0; }
+    .hist-track { flex:1; height:14px; background:var(--bg); border-radius:3px; overflow:hidden; }
+    .hist-fill  { height:100%; border-radius:3px; transition:width 0.4s ease; }
+    .hist-fill.danger { background:#e8aea9; }
+    .hist-fill.safe   { background:#a8c8b5; }
+    .hist-pct  { font-family:var(--mono); font-size:11px; color:var(--muted); width:46px; }
+
+    canvas { display:block; width:100%; border-radius:8px; border:1px solid var(--border); background:var(--surface); }
+    .legend { display:flex; gap:20px; margin-bottom:10px; }
+    .legend-item { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--muted); }
+    .legend-dot  { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+  </style>
 </head>
 <body>
-    <!-- PUNTOS DE LUZ DECORATIVOS -->
-    <div class="light-spot spot-1"></div>
-    <div class="light-spot spot-2"></div>
-    <div class="light-spot spot-3"></div>
+<div class="page">
 
-    <div class="container">
-        <!-- ENCABEZADO -->
-        <div class="header">
-            <h1>| SISTEMA ESTACIONAMIENTO | M/M/6/6 | PERDIDAS |</h1>
-            <p>λ = 10 clientes/hora  |  Tiempo Uniforme(10,30) min  |  Capacidad = 6 espacios</p>
+  <header class="page-header">
+    <h1>Interferencia eje–cojinete</h1>
+    <p>Problema 5.4 · Simulación por eventos discretos · x₁ ~ N(μ₁, σ₁²), x₂ ~ N(μ₂, σ₂²)</p>
+  </header>
+
+  <!-- ENUNCIADO -->
+  <div class="section">
+    <div class="section-label">Enunciado</div>
+    <div class="problem-card">
+      <div class="problem-number">Problema 5.4</div>
+      <div class="problem-text">
+        <p>Una flecha será ensamblada en un cojinete como se muestra a continuación:</p>
+
+        <div class="diagram-wrap">
+          <svg viewBox="0 0 420 130" width="420" height="130" xmlns="http://www.w3.org/2000/svg" style="max-width:100%;">
+            <!-- Flecha (eje) — cuerpo cilíndrico izquierdo -->
+            <rect x="10" y="38" width="190" height="54" rx="4" fill="none" stroke="#1a1917" stroke-width="1.4"/>
+            <!-- Cabeza redondeada izquierda de la flecha -->
+            <ellipse cx="10" cy="65" rx="9" ry="27" fill="#e4e2dc" stroke="#1a1917" stroke-width="1.4"/>
+            <!-- Líneas de centro (flecha) -->
+            <line x1="10" y1="65" x2="200" y2="65" stroke="#1a1917" stroke-width="0.7" stroke-dasharray="6,4"/>
+            <line x1="10" y1="45" x2="200" y2="45" stroke="#1a1917" stroke-width="0.7" stroke-dasharray="4,4"/>
+            <line x1="10" y1="85" x2="200" y2="85" stroke="#1a1917" stroke-width="0.7" stroke-dasharray="4,4"/>
+
+            <!-- Cojinete — rectángulo derecho -->
+            <rect x="230" y="30" width="90" height="70" rx="3" fill="none" stroke="#1a1917" stroke-width="1.4"/>
+            <!-- Cabeza redondeada derecha del cojinete -->
+            <ellipse cx="320" cy="65" rx="9" ry="35" fill="#e4e2dc" stroke="#1a1917" stroke-width="1.4"/>
+            <!-- Líneas de centro (cojinete) -->
+            <line x1="230" y1="65" x2="330" y2="65" stroke="#1a1917" stroke-width="0.7" stroke-dasharray="6,4"/>
+
+            <!-- Zona de contacto / interfaz -->
+            <!-- Cotas x1 -->
+            <line x1="200" y1="34" x2="200" y2="54" stroke="#1a1917" stroke-width="1"/>
+            <line x1="200" y1="76" x2="200" y2="96" stroke="#1a1917" stroke-width="1"/>
+            <line x1="196" y1="38" x2="204" y2="38" stroke="#1a1917" stroke-width="1"/>
+            <line x1="196" y1="92" x2="204" y2="92" stroke="#1a1917" stroke-width="1"/>
+            <text x="204" y="68" font-family="DM Mono,monospace" font-size="11" fill="#1a1917" font-style="italic">x₁</text>
+            <!-- Cotas x2 -->
+            <line x1="230" y1="28" x2="230" y2="48" stroke="#1a1917" stroke-width="1"/>
+            <line x1="230" y1="82" x2="230" y2="102" stroke="#1a1917" stroke-width="1"/>
+            <line x1="226" y1="30" x2="234" y2="30" stroke="#1a1917" stroke-width="1"/>
+            <line x1="226" y1="100" x2="234" y2="100" stroke="#1a1917" stroke-width="1"/>
+            <text x="233" y="68" font-family="DM Mono,monospace" font-size="11" fill="#1a1917" font-style="italic">x₂</text>
+
+            <!-- Etiquetas -->
+            <text x="80" y="122" font-family="DM Sans,sans-serif" font-size="11" fill="#7a7870" text-anchor="middle">Flecha (eje)</text>
+            <text x="275" y="122" font-family="DM Sans,sans-serif" font-size="11" fill="#7a7870" text-anchor="middle">Cojinete</text>
+          </svg>
         </div>
 
-        <!-- PANEL PRINCIPAL: MÉTRICAS SIMULACIÓN -->
-        <div class="card">
-            <h2><i class="fas fa-chart-line" style="margin-right: 8px; color:#f59e0b;"></i> RESULTADOS SIMULACIÓN</h2>
-            <div class="stats-grid" id="resultsPanel">
-                <div class="stat-card"><div class="stat-value" id="lossPct">-- %</div><div class="stat-label">CLIENTES PERDIDOS</div></div>
-                <div class="stat-card"><div class="stat-value" id="probFree">-- %</div><div class="stat-label">P(ENCONTRAR LUGAR)</div></div>
-                <div class="stat-card"><div class="stat-value" id="avgOcc">-- /6</div><div class="stat-label">OCUPACIÓN MEDIA</div></div>
-                <div class="stat-card"><div class="stat-value" id="freePct">-- %</div><div class="stat-label">ESPACIOS DISPONIBLES (PROM)</div></div>
-            </div>
-            <div class="btn-group">
-                <button class="primary" id="runSimBtn"><i class="fas fa-play"></i> EJECUTAR SIMULACIÓN</button>
-                <button class="secondary" id="rerunBtn"><i class="fas fa-sync-alt"></i> RE-SIMULAR (NUEVA SEMILLA)</button>
-            </div>
-            <div class="status-text" id="simStatus">⚡ Listo. Presiona "Ejecutar simulación".</div>
-        </div>
+        <p>Si <em>x</em><sub>1</sub> sigue una distribución normal con media 1.5 y variancia 0.0016, y <em>X</em><sub>2</sub> sigue esta misma distribución con media 1.48 y variancia 0.0009, determine:</p>
 
-        <!-- RESOLUCIÓN MATEMÁTICA PASO A PASO (TEORÍA ERLANG-B) -->
-        <div class="card">
-            <h2><i class="fas fa-square-root-alt" style="margin-right: 8px; color:#f97316;"></i> RESOLUCIÓN MATEMÁTICA | ERLANG-B</h2>
-            <div id="stepByStep" class="explanation-box">
-                <!-- contenido inyectado por JS -->
-            </div>
+        <div class="incisos">
+          <div class="inciso-row">
+            <span class="inciso-letter">a)</span>
+            <span class="inciso-text">La probabilidad de que haya interferencia.</span>
+          </div>
+          <div class="inciso-row">
+            <span class="inciso-letter">b)</span>
+            <span class="inciso-text">El número de veces que es necesario simular el experimento, si se quiere que la probabilidad de interferencia estimada difiera de su valor verdadero en menos de 0.01, con un nivel de seguridad del 95%.</span>
+          </div>
         </div>
-
-        <!-- TABLA DE DISTRIBUCIÓN DE POISSON -->
-        <div class="card">
-            <h2><i class="fas fa-chart-bar" style="margin-right: 8px; color:#a855f7;"></i> DISTRIBUCIÓN POISSON (LLEGADAS POR MINUTO)</h2>
-            <div style="overflow-x: auto;">
-                <table id="poissonTable">
-                    <thead>
-                        <tr><th>k (llegadas/min)</th><th>P(N = k) | λ = 0.1667</th><th>Probabilidad acumulada</th></tr>
-                    </thead>
-                    <tbody id="poissonTbody"></tbody>
-                </table>
-            </div>
-            <div class="footnote">λ = 10/60 = 0.1667 llegadas/min. Probabilidad de k llegadas en 1 minuto (Proceso Poisson).</div>
-        </div>
-
-        <!-- TABLA COMPARATIVA: SIMULACIÓN vs TEORÍA -->
-        <div class="card">
-            <h2><i class="fas fa-table" style="margin-right: 8px; color:#10b981;"></i> VALIDACIÓN | SIMULACIÓN vs ERLANG-B</h2>
-            <div style="overflow-x: auto;">
-                <table id="comparisonTable">
-                    <thead>
-                        <tr><th>MÉTRICA</th><th>VALOR SIMULADO</th><th>VALOR TEÓRICO (ERLANG-B)</th></tr>
-                    </thead>
-                    <tbody>
-                        <tr><td>Total clientes simulados</td><td id="simTotal">-</td><td>N/A</td></tr>
-                        <tr><td>Clientes perdidos (bloqueo)</td><td id="simLost">-</td><td>-</td></tr>
-                        <tr><td>Probabilidad de pérdida (B)</td><td id="simB">-</td><td id="teoB">-</td></tr>
-                        <tr><td>P(encontrar lugar libre)</td><td id="simFreeProb">-</td><td id="teoFreeProb">-</td></tr>
-                        <tr><td>Ocupación media (autos)</td><td id="simAvgOcc">-</td><td id="teoAvgOcc">-</td></tr>
-                        <tr><td>% espacios disponibles (promedio)</td><td id="simFreePct">-</td><td id="teoFreePct">-</td></tr>
-                    </tbody>
-                </table>
-            </div>
-            <div class="footnote">Tráfico ofrecido A = λ/μ = 3.3333 Erlangs. Fórmula Erlang-B exacta para c=6.</div>
-        </div>
+      </div>
     </div>
+  </div>
 
-    <script>
-        // =========================================================================
-        // 1. PARÁMETROS FIJOS DEL PROBLEMA
-        // =========================================================================
-        const CAPACITY = 6;
-        const LAMBDA_POR_HORA = 10;
-        const LAMBDA_POR_MIN = LAMBDA_POR_HORA / 60;   // 0.1666667
-        const UNIF_MIN = 10;
-        const UNIF_MAX = 30;
-        const MEDIA_SERVICIO_MIN = (UNIF_MIN + UNIF_MAX) / 2;  // 20 min
-        const MU_POR_MIN = 1 / MEDIA_SERVICIO_MIN;             // 0.05 clientes/min
-        const A_OFFERED = LAMBDA_POR_MIN / MU_POR_MIN;         // 3.33333 Erlangs
+  <!-- PARÁMETROS -->
+  <div class="section">
+    <div class="section-label">Parámetros</div>
+    <div class="params-grid">
+      <div class="param-field"><label>Media x₁ (eje)</label><input type="number" id="mu1" value="1.5" step="0.001"></div>
+      <div class="param-field"><label>Varianza x₁</label><input type="number" id="var1" value="0.0016" step="0.0001"></div>
+      <div class="param-field"><label>Media x₂ (cojinete)</label><input type="number" id="mu2" value="1.48" step="0.001"></div>
+      <div class="param-field"><label>Varianza x₂</label><input type="number" id="var2" value="0.0009" step="0.0001"></div>
+      <div class="param-field"><label>Simulaciones N</label><input type="number" id="numSim" value="50000" step="5000" min="1000"></div>
+    </div>
+    <div class="btn-row">
+      <button class="primary" id="runBtn">Ejecutar simulación</button>
+      <button id="rerunBtn">Nueva semilla</button>
+    </div>
+    <div class="status" id="simStatus">Listo.</div>
+  </div>
 
-        // =========================================================================
-        // 2. FUNCIONES AUXILIARES (exponencial, uniforme, factorial)
-        // =========================================================================
-        function exponencial(lambda) {
-            return -Math.log(1 - Math.random()) / lambda;
-        }
-        function uniforme(min, max) {
-            return min + Math.random() * (max - min);
-        }
-        function factorial(n) {
-            if (n <= 1) return 1;
-            let f = 1;
-            for (let i = 2; i <= n; i++) f *= i;
-            return f;
-        }
+  <!-- MÉTRICAS -->
+  <div class="section">
+    <div class="section-label">Resultados</div>
+    <div class="metrics">
+      <div class="metric">
+        <div class="metric-label">P(interferencia) simulada</div>
+        <div class="metric-value danger" id="mSimP">—</div>
+        <div class="metric-sub" id="mSimPSub">inciso a)</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">P(interferencia) teórica</div>
+        <div class="metric-value" id="mTeoP">—</div>
+        <div class="metric-sub">analítica exacta</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">N mínimo requerido</div>
+        <div class="metric-value" id="mNmin">—</div>
+        <div class="metric-sub">inciso b), ε = 0.01, 95%</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Error absoluto</div>
+        <div class="metric-value" id="mError">—</div>
+        <div class="metric-sub" id="mErrorSub">|sim − teórico|</div>
+      </div>
+    </div>
+  </div>
 
-        // =========================================================================
-        // 3. FÓRMULA ERLANG-B (TEÓRICA)
-        // =========================================================================
-        function erlangB(c, a) {
-            let invB = 1.0;
-            for (let i = 1; i <= c; i++) {
-                invB = 1 + (i / a) * invB;
-            }
-            return 1.0 / invB;
-        }
-        const B_teorico = erlangB(CAPACITY, A_OFFERED);
-        const probLibreTeorico = 1 - B_teorico;
-        const ocupMediaTeorica = A_OFFERED * (1 - B_teorico);
-        const pctDisponibleTeorico = ((CAPACITY - ocupMediaTeorica) / CAPACITY) * 100;
+  <!-- RESOLUCIÓN ANALÍTICA -->
+  <div class="section">
+    <div class="section-label">Resolución analítica</div>
+    <div class="math-block" id="mathBlock">
+      <span style="color:var(--muted);font-size:12px;">Ejecuta la simulación para ver el desarrollo.</span>
+    </div>
+  </div>
 
-        // =========================================================================
-        // 4. DISTRIBUCIÓN POISSON
-        // =========================================================================
-        function poissonProbability(lambda, k) {
-            return (Math.exp(-lambda) * Math.pow(lambda, k)) / factorial(k);
-        }
-        function buildPoissonTable() {
-            const lambdaMin = LAMBDA_POR_MIN;
-            let acum = 0;
-            const tbody = document.getElementById('poissonTbody');
-            tbody.innerHTML = '';
-            for (let k = 0; k <= 7; k++) {
-                let prob = poissonProbability(lambdaMin, k);
-                acum += prob;
-                let row = `<tr>
-                    <td style="color:#facc15; font-weight:bold;">${k}</td>
-                    <td>${(prob * 100).toFixed(5)} %</td>
-                    <td>${(acum * 100).toFixed(5)} %</td>
-                </tr>`;
-                tbody.innerHTML += row;
-            }
-        }
+  <!-- HISTOGRAMA -->
+  <div class="section">
+    <div class="section-label">Distribución de D = x₁ − x₂</div>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#c0392b;"></div>D &gt; 0 — interferencia</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#1d6b45;"></div>D ≤ 0 — sin interferencia</div>
+    </div>
+    <div id="histWrapper"><span style="font-size:12px;color:var(--muted);">—</span></div>
+  </div>
 
-        // =========================================================================
-        // 5. SIMULACIÓN POR EVENTOS DISCRETOS (M/M/6/6)
-        // =========================================================================
-        function runSimulation(targetArrivals = 30000) {
-            let time = 0;
-            let serverFreeUntil = new Array(CAPACITY).fill(0);
-            let lostCustomers = 0;
-            let totalArrivals = 0;
-            let sumOccupancy = 0;
-            let occupiedCount = 0;
-            let nextArrival = exponencial(LAMBDA_POR_MIN);
+  <!-- SCATTER -->
+  <div class="section">
+    <div class="section-label">Muestra scatter — primeros 600 pares</div>
+    <div class="legend" style="margin-bottom:8px;">
+      <div class="legend-item"><div class="legend-dot" style="background:#e8aea9;"></div>x₁ &gt; x₂ (interferencia)</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#a8c8b5;"></div>x₁ ≤ x₂ (sin interferencia)</div>
+    </div>
+    <canvas id="scatterCanvas" height="260"></canvas>
+  </div>
 
-            while (totalArrivals < targetArrivals) {
-                let nextDeparture = Infinity;
-                for (let i = 0; i < CAPACITY; i++) {
-                    if (serverFreeUntil[i] > time && serverFreeUntil[i] < nextDeparture) {
-                        nextDeparture = serverFreeUntil[i];
-                    }
-                }
-                let eventTime = Math.min(nextArrival, nextDeparture);
-                let delta = eventTime - time;
-                sumOccupancy += occupiedCount * delta;
-                time = eventTime;
+  <!-- TABLA -->
+  <div class="section">
+    <div class="section-label">Validación — simulación vs. analítico</div>
+    <div style="overflow-x:auto;border:1px solid var(--border);border-radius:12px;background:var(--surface);">
+      <table class="data-table">
+        <thead>
+          <tr><th>Métrica</th><th>Simulado</th><th>Analítico</th><th></th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="row-label">P(interferencia)</td><td id="tSimP">—</td><td id="tTeoP">—</td><td id="tBadge1">—</td></tr>
+          <tr><td class="row-label">Interferencias / total</td><td id="tCount">—</td><td>N/A</td><td></td></tr>
+          <tr><td class="row-label">N mínimo (inciso b)</td><td>—</td><td id="tNmin">—</td><td id="tBadge2">—</td></tr>
+          <tr><td class="row-label">Media D</td><td id="tSimMean">—</td><td id="tTeoMean">—</td><td></td></tr>
+          <tr><td class="row-label">Desv. est. D</td><td id="tSimSd">—</td><td id="tTeoSd">—</td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
 
-                // Evento de llegada
-                if (nextArrival <= nextDeparture) {
-                    totalArrivals++;
-                    let assigned = false;
-                    for (let i = 0; i < CAPACITY; i++) {
-                        if (serverFreeUntil[i] <= time) {
-                            let duracion = uniforme(UNIF_MIN, UNIF_MAX);
-                            serverFreeUntil[i] = time + duracion;
-                            assigned = true;
-                            occupiedCount++;
-                            break;
-                        }
-                    }
-                    if (!assigned) lostCustomers++;
-                    nextArrival = time + exponencial(LAMBDA_POR_MIN);
-                } 
-                // Evento de salida
-                else {
-                    for (let i = 0; i < CAPACITY; i++) {
-                        if (Math.abs(serverFreeUntil[i] - time) < 1e-9 && serverFreeUntil[i] > 0) {
-                            serverFreeUntil[i] = 0;
-                            occupiedCount--;
-                        } else if (serverFreeUntil[i] <= time && serverFreeUntil[i] > 0) {
-                            serverFreeUntil[i] = 0;
-                            occupiedCount--;
-                        }
-                    }
-                    if (occupiedCount < 0) occupiedCount = 0;
-                }
-            }
-            const totalTime = time;
-            const avgOccupancy = sumOccupancy / totalTime;
-            const lossProbSim = lostCustomers / totalArrivals;
-            const probFreeSim = 1 - lossProbSim;
-            const avgFreePercent = ((CAPACITY - avgOccupancy) / CAPACITY) * 100;
-
-            return {
-                lossProb: lossProbSim,
-                probFree: probFreeSim,
-                avgOccupancy: avgOccupancy,
-                avgFreePercent: avgFreePercent,
-                totalArrivals: totalArrivals,
-                lostCustomers: lostCustomers,
-                simTime: totalTime
-            };
-        }
-
-        // =========================================================================
-        // 6. ACTUALIZAR INTERFAZ CON RESULTADOS DE SIMULACIÓN
-        // =========================================================================
-        function updateUIWithSim(simData) {
-            document.getElementById('lossPct').innerHTML = (simData.lossProb * 100).toFixed(2) + ' %';
-            document.getElementById('probFree').innerHTML = (simData.probFree * 100).toFixed(2) + ' %';
-            document.getElementById('avgOcc').innerHTML = simData.avgOccupancy.toFixed(3) + ' / 6';
-            document.getElementById('freePct').innerHTML = simData.avgFreePercent.toFixed(2) + ' %';
-
-            document.getElementById('simTotal').innerHTML = simData.totalArrivals;
-            document.getElementById('simLost').innerHTML = simData.lostCustomers;
-            document.getElementById('simB').innerHTML = (simData.lossProb * 100).toFixed(4) + ' %';
-            document.getElementById('simFreeProb').innerHTML = (simData.probFree * 100).toFixed(4) + ' %';
-            document.getElementById('simAvgOcc').innerHTML = simData.avgOccupancy.toFixed(4);
-            document.getElementById('simFreePct').innerHTML = simData.avgFreePercent.toFixed(4) + ' %';
-
-            document.getElementById('teoB').innerHTML = (B_teorico * 100).toFixed(4) + ' %';
-            document.getElementById('teoFreeProb').innerHTML = (probLibreTeorico * 100).toFixed(4) + ' %';
-            document.getElementById('teoAvgOcc').innerHTML = ocupMediaTeorica.toFixed(4);
-            document.getElementById('teoFreePct').innerHTML = pctDisponibleTeorico.toFixed(4) + ' %';
-        }
-
-        // =========================================================================
-        // 7. EXPLICACIÓN MATEMÁTICA PASO A PASO (INYECTAR HTML)
-        // =========================================================================
-        function injectMathematicalExplanation() {
-            const stepDiv = document.getElementById('stepByStep');
-            stepDiv.innerHTML = `
-                <strong style="color:#facc15;">▸ PASO 1: Parámetros del sistema</strong><br>
-                Capacidad: c = 6 espacios.<br>
-                Tasa de llegadas (Poisson): λ = 10 clientes/hora = 0.1666667 clientes/min.<br>
-                Tiempo estacionamiento ~ Uniforme(10,30) min → media = 20 min → μ = 1/20 = 0.05 clientes/min.<br><br>
-                <strong style="color:#facc15;">▸ PASO 2: Tráfico ofrecido (Erlangs)</strong><br>
-                A = λ / μ = (1/6) / (1/20) = 20/6 = <strong style="color:#f97316;">3.3333 Erlangs</strong>.<br><br>
-                <strong style="color:#facc15;">▸ PASO 3: Fórmula de Erlang-B (sistema con pérdidas M/M/c/c)</strong><br>
-                B(c, A) = (A^c / c!) / Σ_{k=0}^{c} (A^k / k!). Para c=6, A=3.3333 → <strong>B = ${(B_teorico*100).toFixed(5)}%</strong>.<br><br>
-                <strong style="color:#facc15;">▸ RESPUESTAS TEÓRICAS:</strong><br>
-                a) Porcentaje de clientes perdidos: ${(B_teorico*100).toFixed(4)}%<br>
-                b) Probabilidad de encontrar lugar disponible: ${(probLibreTeorico*100).toFixed(4)}%<br>
-                c) Porcentaje promedio de espacios disponibles: Ocupación media = A·(1-B)=${ocupMediaTeorica.toFixed(4)} autos → Disponibilidad = (6 - ${ocupMediaTeorica.toFixed(4)})/6 × 100 = <strong>${pctDisponibleTeorico.toFixed(4)}%</strong>.
-            `;
-        }
-
-        // =========================================================================
-        // 8. MANEJADORES DE EVENTOS E INICIALIZACIÓN
-        // =========================================================================
-        let currentSimResults = null;
-
-        function executeSimulation() {
-            const statusSpan = document.getElementById('simStatus');
-            statusSpan.innerHTML = '[SIMULANDO] Procesando 30,000 llegadas, espere...';
-            setTimeout(() => {
-                const simResults = runSimulation(30000);
-                currentSimResults = simResults;
-                updateUIWithSim(simResults);
-                statusSpan.innerHTML = '[OK] Simulación completada. Las métricas se actualizaron correctamente.';
-            }, 20);
-        }
-
-        function rerunSimulation() {
-            const statusSpan = document.getElementById('simStatus');
-            statusSpan.innerHTML = '[RE-SIMULANDO] Nueva serie aleatoria en curso...';
-            setTimeout(() => {
-                const simResults = runSimulation(30000);
-                currentSimResults = simResults;
-                updateUIWithSim(simResults);
-                statusSpan.innerHTML = '[OK] Re-simulación finalizada. Resultados actualizados.';
-            }, 20);
-        }
-
-        function inicializar() {
-            buildPoissonTable();
-            injectMathematicalExplanation();
-            // Valores teóricos en tabla
-            document.getElementById('teoB').innerHTML = (B_teorico * 100).toFixed(4) + ' %';
-            document.getElementById('teoFreeProb').innerHTML = (probLibreTeorico * 100).toFixed(4) + ' %';
-            document.getElementById('teoAvgOcc').innerHTML = ocupMediaTeorica.toFixed(4);
-            document.getElementById('teoFreePct').innerHTML = pctDisponibleTeorico.toFixed(4) + ' %';
-            
-            const btnSim = document.getElementById('runSimBtn');
-            const btnRerun = document.getElementById('rerunBtn');
-            btnSim.addEventListener('click', executeSimulation);
-            btnRerun.addEventListener('click', rerunSimulation);
-            
-            // Ejecutar simulación automática al cargar
-            executeSimulation();
-        }
-        
-        window.addEventListener('DOMContentLoaded', inicializar);
-    </script>
+</div>
+<script>
+function randNormal(mu,sigma){
+  let u=0,v=0;
+  while(!u)u=Math.random();
+  while(!v)v=Math.random();
+  return mu+sigma*Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);
+}
+function normCDF(z){
+  const a1=0.254829592,a2=-0.284496736,a3=1.421413741,a4=-1.453152027,a5=1.061405429,p=0.3275911;
+  const sign=z<0?-1:1;
+  const t=1/(1+p*Math.abs(z)/Math.sqrt(2));
+  const y=1-(((((a5*t+a4)*t)+a3)*t+a2)*t+a1)*t*Math.exp(-(z*z)/2);
+  return 0.5*(1+sign*y);
+}
+function run(){
+  const mu1=+document.getElementById('mu1').value;
+  const v1=+document.getElementById('var1').value;
+  const mu2=+document.getElementById('mu2').value;
+  const v2=+document.getElementById('var2').value;
+  const N=+document.getElementById('numSim').value;
+  const s1=Math.sqrt(v1),s2=Math.sqrt(v2);
+  const muD=mu1-mu2,sdD=Math.sqrt(v1+v2);
+  const pTeo=1-normCDF(-muD/sdD);
+  const Nmin=Math.ceil(1.96*1.96*pTeo*(1-pTeo)/0.0001);
+  const BINS=28,rangeLow=muD-4*sdD,rangeHigh=muD+4*sdD;
+  const binW=(rangeHigh-rangeLow)/BINS;
+  const hist=new Array(BINS).fill(0);
+  const sx1=[],sx2=[];
+  let cnt=0,sumD=0,sumD2=0;
+  for(let i=0;i<N;i++){
+    const x1=randNormal(mu1,s1),x2=randNormal(mu2,s2);
+    const D=x1-x2;
+    sumD+=D;sumD2+=D*D;
+    if(D>0)cnt++;
+    const b=Math.floor((D-rangeLow)/binW);
+    if(b>=0&&b<BINS)hist[b]++;
+    if(i<600){sx1.push(x1);sx2.push(x2);}
+  }
+  const pSim=cnt/N,meanD=sumD/N,sdSimD=Math.sqrt(sumD2/N-meanD*meanD),err=Math.abs(pSim-pTeo);
+  return{mu1,v1,mu2,v2,N,s1,s2,muD,sdD,pTeo,Nmin,pSim,cnt,meanD,sdSimD,err,hist,BINS,rangeLow,binW,sx1,sx2};
+}
+function fmt(n,d=4){return n.toFixed(d);}
+function fmtPct(n,d=3){return(n*100).toFixed(d)+' %';}
+function render(r){
+  document.getElementById('mSimP').textContent=fmtPct(r.pSim);
+  document.getElementById('mSimPSub').textContent=r.cnt.toLocaleString()+' de '+r.N.toLocaleString();
+  document.getElementById('mTeoP').textContent=fmtPct(r.pTeo);
+  document.getElementById('mNmin').textContent=r.Nmin.toLocaleString();
+  document.getElementById('mError').textContent=fmtPct(r.err,4);
+  document.getElementById('mErrorSub').textContent=r.err<0.01?'dentro de ε':'fuera de ε';
+  const z0=(-r.muD/r.sdD).toFixed(5);
+  document.getElementById('mathBlock').innerHTML=`
+<div class="math-step">Paso 1 — variable diferencia</div>
+<div>D = x₁ − x₂,&nbsp; independientes y normales</div>
+<div>μ<sub>D</sub> = ${r.mu1} − ${r.mu2} = <strong>${fmt(r.muD,4)}</strong></div>
+<div>σ²<sub>D</sub> = ${r.v1} + ${r.v2} = <strong>${fmt(r.v1+r.v2,4)}</strong></div>
+<div>σ<sub>D</sub> = √${fmt(r.v1+r.v2,4)} = <strong>${fmt(r.sdD,6)}</strong></div>
+<div class="math-step">Paso 2 — probabilidad de interferencia (inciso a)</div>
+<div>P(D &gt; 0) = P(Z &gt; −μ<sub>D</sub>/σ<sub>D</sub>)</div>
+<div>Z₀ = −${fmt(r.muD,4)} / ${fmt(r.sdD,6)} = ${z0}</div>
+<div>P(Z &gt; ${z0}) = 1 − Φ(${z0}) = <span class="math-highlight">${fmtPct(r.pTeo,4)}</span></div>
+<div class="math-step">Paso 3 — N mínimo de simulaciones (inciso b)</div>
+<div>|p̂ − p| &lt; ε = 0.01 &nbsp;con&nbsp; 95% confianza → z = 1.96</div>
+<div>N ≥ z² · p(1−p) / ε² = (1.96)² × ${fmt(r.pTeo,5)} × ${fmt(1-r.pTeo,5)} / (0.01)²</div>
+<div>N ≥ <span class="math-highlight">${r.Nmin.toLocaleString()} simulaciones</span></div>
+<div class="math-step">Resultado con N = ${r.N.toLocaleString()}</div>
+<div>P(int.) simulada = ${fmtPct(r.pSim,4)} &nbsp;|&nbsp; error = ${fmtPct(r.err,4)} ${r.err<0.01?'✓':'⚠'}</div>
+<div>N simulado ${r.N>=r.Nmin?'≥':'&lt;'} N_mín → ${r.N>=r.Nmin?'cumple criterio b)':'no cumple criterio b)'}</div>`;
+  const maxH=Math.max(...r.hist);
+  let hHtml='';
+  for(let i=0;i<r.BINS;i++){
+    const center=r.rangeLow+(i+0.5)*r.binW;
+    const wPx=Math.round((r.hist[i]/maxH)*380);
+    const cls=center>0?'danger':'safe';
+    hHtml+=`<div class="hist-row">
+      <span class="hist-label">${center.toFixed(3)}</span>
+      <div class="hist-track"><div class="hist-fill ${cls}" style="width:${wPx}px;"></div></div>
+      <span class="hist-pct">${((r.hist[i]/r.N)*100).toFixed(2)}%</span>
+    </div>`;
+  }
+  document.getElementById('histWrapper').innerHTML=hHtml;
+  const canvas=document.getElementById('scatterCanvas');
+  const ctx=canvas.getContext('2d');
+  const W=canvas.clientWidth||700,H=260;
+  canvas.width=W;canvas.height=H;
+  ctx.clearRect(0,0,W,H);
+  const all=r.sx1.concat(r.sx2);
+  const lo=Math.min(...all)-0.005,hi=Math.max(...all)+0.005;
+  const pad=36;
+  const sx=v=>pad+(v-lo)/(hi-lo)*(W-2*pad);
+  const sy=v=>H-pad-(v-lo)/(hi-lo)*(H-2*pad);
+  ctx.strokeStyle='#e4e2dc';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(pad,pad);ctx.lineTo(pad,H-pad);ctx.lineTo(W-pad,H-pad);ctx.stroke();
+  ctx.strokeStyle='#d0cec8';ctx.setLineDash([4,4]);
+  ctx.beginPath();ctx.moveTo(sx(lo),sy(lo));ctx.lineTo(sx(hi),sy(hi));ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle='#7a7870';ctx.font='11px DM Mono,monospace';
+  ctx.fillText('x₁ →',W-pad-28,H-pad+16);ctx.fillText('x₂',pad+4,pad-6);
+  for(let i=0;i<r.sx1.length;i++){
+    ctx.beginPath();ctx.arc(sx(r.sx1[i]),sy(r.sx2[i]),2.5,0,2*Math.PI);
+    ctx.fillStyle=r.sx1[i]>r.sx2[i]?'rgba(192,57,43,0.55)':'rgba(29,107,69,0.45)';
+    ctx.fill();
+  }
+  document.getElementById('tSimP').textContent=fmtPct(r.pSim,5);
+  document.getElementById('tTeoP').textContent=fmtPct(r.pTeo,5);
+  document.getElementById('tCount').textContent=r.cnt.toLocaleString()+' / '+r.N.toLocaleString();
+  document.getElementById('tNmin').textContent=r.Nmin.toLocaleString();
+  document.getElementById('tSimMean').textContent=fmt(r.meanD,6);
+  document.getElementById('tTeoMean').textContent=fmt(r.muD,6);
+  document.getElementById('tSimSd').textContent=fmt(r.sdSimD,6);
+  document.getElementById('tTeoSd').textContent=fmt(r.sdD,6);
+  const okE=r.err<0.01,okN=r.N>=r.Nmin;
+  document.getElementById('tBadge1').innerHTML=`<span class="badge ${okE?'badge-ok':'badge-warn'}">${okE?'dentro de ε':'fuera de ε'}</span>`;
+  document.getElementById('tBadge2').innerHTML=`<span class="badge ${okN?'badge-ok':'badge-warn'}">${okN?'N suficiente':'N insuficiente'}</span>`;
+  document.getElementById('simStatus').textContent='Completado — N = '+r.N.toLocaleString()+' simulaciones.';
+}
+function execute(){
+  document.getElementById('simStatus').textContent='Simulando…';
+  setTimeout(()=>{try{render(run());}catch(e){document.getElementById('simStatus').textContent='Error: '+e.message;}},20);
+}
+document.getElementById('runBtn').addEventListener('click',execute);
+document.getElementById('rerunBtn').addEventListener('click',execute);
+window.addEventListener('DOMContentLoaded',execute);
+</script>
 </body>
 </html>
